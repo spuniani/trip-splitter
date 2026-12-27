@@ -108,12 +108,13 @@ export function TripApp({ trip, canReplaceLink }: { trip: TripView; canReplaceLi
       <header className="band">
         <div className="wrap">
           <h1>{trip.name}</h1>
+          {me && <p>Hi {me.name}</p>}
           <dl>
             <div>
               <dt>Trip total</dt>
               <dd>{formatMoney(total, trip.homeCurrency)}</dd>
             </div>
-            <div>
+            <div hidden={!me}>
               <dt>{mine > 0 ? "You’re owed" : mine < 0 ? "You owe" : "Your balance"}</dt>
               <dd data-testid="my-balance">
                 {mine === 0 ? "All square" : formatMoney(Math.abs(mine), trip.homeCurrency)}

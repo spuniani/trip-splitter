@@ -18,6 +18,7 @@ function dayLabel(date: string) {
 
 export function ExpensesTab({
   trip,
+  context,
   nameOf,
   onEdit,
 }: TripProps & { onEdit: (expense: Expense) => void }) {
@@ -29,6 +30,7 @@ export function ExpensesTab({
       </section>
     );
   }
+  const isMe = (id: string) => id === context.actorId;
   const days = [...new Set(trip.expenses.map((e) => e.spentOn))];
   return days.map((day) => (
     <section key={day}>
@@ -44,8 +46,12 @@ export function ExpensesTab({
                   <span>
                     <strong>{e.description}</strong>
                     <small>
-                      {nameOf(e.paidBy)} paid, for{" "}
-                      {everyone ? "everyone" : e.shares.map((s) => nameOf(s.memberId)).join(", ")}
+                      {isMe(e.paidBy) ? "You" : nameOf(e.paidBy)} paid, for{" "}
+                      {everyone
+                        ? "everyone"
+                        : e.shares
+                            .map((s) => (isMe(s.memberId) ? "you" : nameOf(s.memberId)))
+                            .join(", ")}
                     </small>
                   </span>
                   <span className="amount">

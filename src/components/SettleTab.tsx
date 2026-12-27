@@ -12,6 +12,11 @@ export function SettleTab(
   const { trip, context, nameOf, act, pending, balance } = props;
   const [paying, setPaying] = useState<Transfer | null>(null);
   const home = trip.homeCurrency;
+  const isMe = (id: string) => id === context.actorId;
+  const payer = (id: string) => (isMe(id) ? "You" : nameOf(id));
+  const payee = (id: string) => (isMe(id) ? "you" : nameOf(id));
+  const owes = (id: string, amount: number) =>
+    amount > 0 ? (isMe(id) ? "Are owed" : "Is owed") : isMe(id) ? "Owe" : "Owes";
   const transfers = suggestTransfers(balance);
 
   return (
@@ -26,7 +31,7 @@ export function SettleTab(
               <li key={t.from + t.to} className="row" data-testid="transfer">
                 <span>
                   <strong>
-                    {nameOf(t.from)} pays {nameOf(t.to)}
+                    {payer(t.from)} {isMe(t.from) ? "pay" : "pays"} {payee(t.to)}
                   </strong>
                   <small>{formatMoney(t.amount, home)}</small>
                 </span>
@@ -44,11 +49,11 @@ export function SettleTab(
             const tone = amount > 0 ? "positive" : amount < 0 ? "negative" : "";
             return (
               <li key={m.id} className="row">
-                <span>{m.name}</span>
+                <span>{payer(m.id)}</span>
                 <span className={`amount ${tone}`}>
                   {amount === 0
                     ? "Square"
-                    : `${amount > 0 ? "Is owed" : "Owes"} ${formatMoney(Math.abs(amount), home)}`}
+                    : `${owes(m.id, amount)} ${formatMoney(Math.abs(amount), home)}`}
                 </span>
               </li>
             );
@@ -62,7 +67,7 @@ export function SettleTab(
             {trip.settlements.map((s) => (
               <li key={s.id} className="row">
                 <span>
-                  {nameOf(s.from)} paid {nameOf(s.to)}
+                  {payer(s.from)} paid {payee(s.to)}
                   <small>{formatMoney(s.amount, home)}</small>
                 </span>
                 <button

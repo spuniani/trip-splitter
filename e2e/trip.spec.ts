@@ -19,11 +19,15 @@ test("friends split a trip using only a link", async ({ page: asha, browser }, i
   await test.step("Ben opens the link and adds dinner in baht", async () => {
     await ben.goto(asha.url());
     await ben.getByRole("button", { name: "Ben" }).click();
+    await expect(ben.getByText("Hi Ben")).toBeVisible();
     await ben.getByRole("button", { name: "Add expense" }).click();
     await ben.getByLabel("Amount", { exact: true }).fill("3000");
     await ben.getByLabel("What for").fill("Dinner");
     await expect(ben.getByTestId("preview")).toHaveText("₹8,100 total, ₹2,025 each");
     await ben.getByRole("button", { name: "Save expense" }).click();
+    await expect(ben.getByRole("button", { name: /Dinner/ })).toContainText(
+      "You paid, for everyone",
+    );
     await expect(ben.getByRole("button", { name: /Dinner/ })).toContainText("฿3,000");
     await expect(ben.getByTestId("my-balance")).toHaveText("₹6,075");
   });
@@ -32,7 +36,7 @@ test("friends split a trip using only a link", async ({ page: asha, browser }, i
     await asha.reload();
     await expect(asha.getByTestId("my-balance")).toHaveText("₹2,025");
     await asha.getByRole("button", { name: "Settle up" }).click();
-    const debt = asha.getByTestId("transfer").filter({ hasText: "Asha pays Ben" });
+    const debt = asha.getByTestId("transfer").filter({ hasText: "You pay Ben" });
     await expect(debt).toContainText("₹2,025");
     await debt.getByRole("button", { name: "Mark as paid" }).click();
     await asha.getByRole("button", { name: "Record payment" }).click();
