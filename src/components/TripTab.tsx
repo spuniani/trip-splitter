@@ -37,7 +37,7 @@ export function ShareButton({ trip }: { trip: TripView }) {
 }
 
 export function TripTab(props: TripProps & { canReplaceLink: boolean }) {
-  const { trip, context, act, pending } = props;
+  const { trip, context, act, pending, offline } = props;
   const router = useRouter();
   const [newName, setNewName] = useState("");
   const [rate, setRate] = useState(trip.tripRate ?? "");
@@ -95,7 +95,7 @@ export function TripTab(props: TripProps & { canReplaceLink: boolean }) {
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
-            <button disabled={pending}>Add</button>
+            <button disabled={pending || offline}>Add</button>
           </form>
           <p className="hint">Someone new is only included in expenses added from now on.</p>
         </div>
@@ -123,7 +123,7 @@ export function TripTab(props: TripProps & { canReplaceLink: boolean }) {
               value={rate}
               onChange={(e) => setRate(e.target.value)}
             />
-            <button disabled={pending}>Save</button>
+            <button disabled={pending || offline}>Save</button>
           </form>
           <p className="hint">
             {trip.tripRate
@@ -136,9 +136,13 @@ export function TripTab(props: TripProps & { canReplaceLink: boolean }) {
       <section>
         <h2>Backup</h2>
         <p>Download every expense and payment as a spreadsheet file.</p>
-        <a className="button" href={`/t/${trip.token}/export`} download>
-          Download CSV
-        </a>
+        {offline ? (
+          <button disabled>Download CSV</button>
+        ) : (
+          <a className="button" href={`/t/${trip.token}/export`} download>
+            Download CSV
+          </a>
+        )}
       </section>
 
       {props.canReplaceLink && (
@@ -150,7 +154,7 @@ export function TripTab(props: TripProps & { canReplaceLink: boolean }) {
           </p>
           {confirming ? (
             <div className="choices">
-              <button className="danger" disabled={pending} onClick={replace}>
+              <button className="danger" disabled={pending || offline} onClick={replace}>
                 Yes, replace it
               </button>
               <button className="quiet" onClick={() => setConfirming(false)}>
@@ -158,7 +162,9 @@ export function TripTab(props: TripProps & { canReplaceLink: boolean }) {
               </button>
             </div>
           ) : (
-            <button onClick={() => setConfirming(true)}>Replace link</button>
+            <button disabled={offline} onClick={() => setConfirming(true)}>
+              Replace link
+            </button>
           )}
         </section>
       )}
@@ -171,6 +177,7 @@ function NameForm({
   context,
   act,
   pending,
+  offline,
 }: TripProps & { member: { id: string; name: string } }) {
   const [name, setName] = useState(member.name);
   return (
@@ -189,7 +196,7 @@ function NameForm({
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
-      {name !== member.name && <button disabled={pending}>Rename</button>}
+      {name !== member.name && <button disabled={pending || offline}>Rename</button>}
     </form>
   );
 }

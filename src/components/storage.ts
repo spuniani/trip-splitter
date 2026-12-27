@@ -62,3 +62,9 @@ export function rememberTrip(trip: RecentTrip) {
   const others = parseRecent(read(RECENT_KEY)).filter((t) => t.id !== trip.id);
   store(RECENT_KEY, JSON.stringify([trip, ...others].slice(0, 20)));
 }
+
+export function forgetRecent(token: string) {
+  const trips = parseRecent(read(RECENT_KEY));
+  const kept = trips.filter((t) => t.token !== token);
+  if (kept.length < trips.length) store(RECENT_KEY, JSON.stringify(kept));
+}

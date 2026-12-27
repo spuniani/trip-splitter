@@ -48,6 +48,10 @@ GitHub Actions runs all of them on every pull request.
 - **Convert first, then split**, so shares always add up to the total.
 - **Names are labels**, not verified identities. The activity log shows who a phone said it was.
 - **Links** hold 128 random bits. The browser that created a trip can replace its link.
+- **Offline** is view-only. The page saves each trip's latest data in the browser, and `public/sw.js`
+  saves the empty app shell that displays it. If you change the shape of `TripView`, raise `VERSION`
+  in `src/components/offline.ts`.
+- **Home screen**: each trip has its own web app manifest, so its icon opens straight to that trip.
 - **Changing the database**: edit `src/db/schema.ts`, run `npm run db:generate`, and commit the new
   file in `drizzle/`. Migrations run before each deployment goes live, so keep them compatible with
   the version already running.

@@ -3,7 +3,7 @@
 import { restoreExpense } from "@/app/actions";
 import type { TripProps } from "./TripApp";
 
-export function ActivityTab({ trip, context, act, pending }: TripProps) {
+export function ActivityTab({ trip, context, act, pending, offline }: TripProps) {
   return (
     <section>
       <h2>What’s changed</h2>
@@ -26,7 +26,7 @@ export function ActivityTab({ trip, context, act, pending }: TripProps) {
             </span>
             {a.restoreId && (
               <button
-                disabled={pending}
+                disabled={pending || offline}
                 onClick={() => act(() => restoreExpense(context, a.restoreId!))}
               >
                 Restore

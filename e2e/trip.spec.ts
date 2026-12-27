@@ -15,6 +15,7 @@ test("friends split a trip using only a link", async ({ page: asha, browser }, i
 
   const context = await browser.newContext(info.project.use);
   const ben = await context.newPage();
+  let oldUrl = "";
 
   await test.step("Ben opens the link and adds dinner in baht", async () => {
     await ben.goto(asha.url());
@@ -62,7 +63,7 @@ test("friends split a trip using only a link", async ({ page: asha, browser }, i
 
   await test.step("only Asha can replace the link, and the old one stops working", async () => {
     await expect(ben.getByRole("button", { name: "Replace link" })).toHaveCount(0);
-    const oldUrl = asha.url();
+    oldUrl = asha.url();
     await asha.getByRole("button", { name: "Trip", exact: true }).click();
     await asha.getByRole("button", { name: "Replace link" }).click();
     await asha.getByRole("button", { name: "Yes, replace it" }).click();
@@ -70,6 +71,12 @@ test("friends split a trip using only a link", async ({ page: asha, browser }, i
     await expect(asha.getByRole("heading", { name: "Thailand" })).toBeVisible();
     await ben.goto(oldUrl);
     await expect(ben.getByRole("heading", { name: "This link doesn’t work" })).toBeVisible();
+  });
+
+  await test.step("the old link's saved copy is gone from Ben's phone", async () => {
+    await context.setOffline(true);
+    await ben.goto(oldUrl);
+    await expect(ben.getByRole("heading", { name: "You’re offline" })).toBeVisible();
   });
   await context.close();
 });

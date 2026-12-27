@@ -9,6 +9,7 @@ import { ActivityTab } from "./ActivityTab";
 import { ExpenseDialog } from "./ExpenseDialog";
 import { ExpensesTab } from "./ExpensesTab";
 import { ErrorText } from "./fields";
+import { copyKey, parseCopy, saveCopy, useOnline } from "./offline";
 import { SettleTab } from "./SettleTab";
 import { rememberTrip, store, useStored } from "./storage";
 import { ShareButton, TripTab } from "./TripTab";
@@ -24,9 +25,27 @@ export type TripProps = {
   /** Runs a server action, shows any error, and reports whether it worked. */
   act: (action: () => Promise<Result>) => Promise<boolean>;
   pending: boolean;
+  /** True while offline: the trip can be read but not changed. */
+  offline: boolean;
 };
 
-export function TripApp({ trip, canReplaceLink }: { trip: TripView; canReplaceLink: boolean }) {
+/** For example "today, 3:40 pm" or "24 Dec, 3:40 pm". */
+function savedLabel(savedAt: string) {
+  const at = new Date(savedAt);
+  const time = at.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+  const isToday = at.toDateString() === new Date().toDateString();
+  const day = at.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return `${isToday ? "today" : day}, ${time}`;
+}
+
+export function TripApp(input: {
+  trip: TripView;
+  canReplaceLink: boolean;
+  /** Set when showing a copy saved on this phone instead of live data. */
+  savedAt?: string;
+}) {
+  const { trip, canReplaceLink } = input;
+  const isCopy = input.savedAt !== undefined;
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("Expenses");
   const [editing, setEditing] = useState<Expense | "new" | null>(null);
@@ -38,18 +57,33 @@ export function TripApp({ trip, canReplaceLink }: { trip: TripView; canReplaceLi
   const me = trip.members.find((m) => m.id === storedMe) ?? null;
   const context: Context = { token: trip.token, actorId: me?.id ?? null };
 
+  const online = useOnline();
+  const offline = isCopy || !online;
+  const latestCopy = parseCopy(useStored(copyKey(trip.token)));
+  const savedAt = input.savedAt ?? latestCopy?.savedAt;
+
+  // Each fresh load or change replaces the copy kept for offline use.
+  useEffect(() => {
+    if (!isCopy) saveCopy(trip);
+  }, [isCopy, trip]);
+
   useEffect(() => {
     rememberTrip({ id: trip.id, token: trip.token, name: trip.name });
   }, [trip.id, trip.token, trip.name]);
 
-  // Pick up what friends added when someone comes back to the page.
+  // Pick up what friends added when someone comes back to the page or gets signal again.
   useEffect(() => {
+    if (isCopy) return;
     const refresh = () => {
-      if (document.visibilityState === "visible") router.refresh();
+      if (document.visibilityState === "visible" && navigator.onLine) router.refresh();
     };
     document.addEventListener("visibilitychange", refresh);
-    return () => document.removeEventListener("visibilitychange", refresh);
-  }, [router]);
+    window.addEventListener("online", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [router, isCopy]);
 
   const balance = useMemo(
     () =>
@@ -84,6 +118,7 @@ export function TripApp({ trip, canReplaceLink }: { trip: TripView; canReplaceLi
     nameOf: (id) => trip.members.find((m) => m.id === id)?.name ?? "Someone",
     act,
     pending,
+    offline,
   };
 
   if (storedMe !== undefined && !me) {
@@ -133,6 +168,15 @@ export function TripApp({ trip, canReplaceLink }: { trip: TripView; canReplaceLi
         </div>
       </nav>
       <main className="wrap">
+        {offline && (
+          <div className="offline" role="status">
+            <p>
+              <strong>Offline.</strong> {savedAt && `Last updated ${savedLabel(savedAt)}.`} You can
+              look, but not make changes.
+            </p>
+            {isCopy && <button onClick={() => location.reload()}>Try again</button>}
+          </div>
+        )}
         {justCreated && (
           <section className="notice">
             <h2>Your trip is ready</h2>
@@ -153,6 +197,7 @@ export function TripApp({ trip, canReplaceLink }: { trip: TripView; canReplaceLi
         <div className="add">
           <button
             className="primary"
+            disabled={offline}
             onClick={() => {
               setError(null);
               setEditing("new");

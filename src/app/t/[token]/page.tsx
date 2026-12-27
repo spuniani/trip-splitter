@@ -8,7 +8,12 @@ type Props = PageProps<"/t/[token]">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const trip = await findTrip((await params).token);
-  return { title: trip ? trip.name : "Trip not found" };
+  if (!trip) return { title: "Trip not found" };
+  return {
+    title: trip.name,
+    manifest: `/t/${trip.token}/manifest.webmanifest`,
+    appleWebApp: { capable: true, title: trip.name },
+  };
 }
 
 export default async function TripPage({ params }: Props) {

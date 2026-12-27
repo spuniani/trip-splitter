@@ -29,7 +29,7 @@ export function ExpenseDialog(
     onClose: () => void;
   },
 ) {
-  const { trip, context, expense, act, pending, onClose } = props;
+  const { trip, context, expense, act, pending, offline, onClose } = props;
   const home = trip.homeCurrency;
   // Created once per form, so pressing Save again after a dropped connection can't add it twice.
   const [id] = useState(() => expense?.id ?? crypto.randomUUID());
@@ -156,174 +156,182 @@ export function ExpenseDialog(
   return (
     <Dialog title={expense ? "Edit expense" : "Add expense"} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <div className="money">
-          <div>
-            <label htmlFor="amount">Amount</label>
-            <input
-              id="amount"
-              className="big"
-              inputMode="decimal"
-              autoComplete="off"
-              autoFocus
-              required
-              placeholder="0"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-          </div>
-          <div>
-            <label htmlFor="currency">Currency</label>
-            <CurrencySelect id="currency" short value={currency} onChange={setCurrency} />
-          </div>
-        </div>
-        <div>
-          <label htmlFor="description">What for</label>
-          <input
-            id="description"
-            required
-            maxLength={120}
-            autoComplete="off"
-            placeholder="Dinner"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-        </div>
-        <div className="pair">
-          <div>
-            <label htmlFor="paid-by">Paid by</label>
-            <MemberSelect id="paid-by" value={paidBy} members={trip.members} onChange={setPaidBy} />
-          </div>
-          <div>
-            <label htmlFor="date">Date</label>
-            <input
-              id="date"
-              type="date"
-              required
-              value={spentOn}
-              onChange={(e) => setSpentOn(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {isForeign && (
-          <fieldset>
-            <legend>Exchange rate</legend>
-            <div className="choices">
-              {tripRate && (
-                <Choice
-                  name="rate"
-                  label="Trip rate"
-                  checked={rateChoice === "trip"}
-                  onChange={() => setChosenRate("trip")}
-                />
-              )}
-              <Choice
-                name="rate"
-                label="Market"
-                checked={rateChoice === "market"}
-                onChange={() => setChosenRate("market")}
-              />
-              <Choice
-                name="rate"
-                label="Card statement"
-                checked={rateChoice === "statement"}
-                onChange={() => setChosenRate("statement")}
-              />
-            </div>
-            {rateChoice === "statement" && (
+        <fieldset className="stack" disabled={offline}>
+          <div className="money">
+            <div>
+              <label htmlFor="amount">Amount</label>
               <input
-                aria-label={`Amount charged in ${home}`}
-                placeholder={`Amount charged in ${home}`}
+                id="amount"
+                className="big"
                 inputMode="decimal"
                 autoComplete="off"
+                autoFocus
                 required
-                value={statement}
-                onChange={(e) => setStatement(e.target.value)}
+                placeholder="0"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
               />
-            )}
-            <p className="hint">{rateNote()}</p>
-          </fieldset>
-        )}
+            </div>
+            <div>
+              <label htmlFor="currency">Currency</label>
+              <CurrencySelect id="currency" short value={currency} onChange={setCurrency} />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="description">What for</label>
+            <input
+              id="description"
+              required
+              maxLength={120}
+              autoComplete="off"
+              placeholder="Dinner"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div className="pair">
+            <div>
+              <label htmlFor="paid-by">Paid by</label>
+              <MemberSelect
+                id="paid-by"
+                value={paidBy}
+                members={trip.members}
+                onChange={setPaidBy}
+              />
+            </div>
+            <div>
+              <label htmlFor="date">Date</label>
+              <input
+                id="date"
+                type="date"
+                required
+                value={spentOn}
+                onChange={(e) => setSpentOn(e.target.value)}
+              />
+            </div>
+          </div>
 
-        <fieldset>
-          <legend>Split between</legend>
-          <div className="choices">
-            <Choice
-              name="split"
-              label="Equally"
-              checked={splitType === "equal"}
-              onChange={() => setSplitType("equal")}
-            />
-            <Choice
-              name="split"
-              label="Custom amounts"
-              checked={splitType === "custom"}
-              onChange={() => setSplitType("custom")}
-            />
-          </div>
-          <div className="people">
-            {trip.members.map((m) =>
-              splitType === "equal" ? (
-                <label key={m.id} className="person">
-                  <input
-                    type="checkbox"
-                    checked={included.has(m.id)}
-                    onChange={(e) => {
-                      const next = new Set(included);
-                      if (e.target.checked) next.add(m.id);
-                      else next.delete(m.id);
-                      setIncluded(next);
-                    }}
+          {isForeign && (
+            <fieldset>
+              <legend>Exchange rate</legend>
+              <div className="choices">
+                {tripRate && (
+                  <Choice
+                    name="rate"
+                    label="Trip rate"
+                    checked={rateChoice === "trip"}
+                    onChange={() => setChosenRate("trip")}
                   />
-                  {m.name}
-                </label>
-              ) : (
-                <label key={m.id} className="person">
-                  <span>{m.name}</span>
-                  <input
-                    inputMode="decimal"
-                    autoComplete="off"
-                    placeholder="0"
-                    value={custom[m.id] ?? ""}
-                    onChange={(e) => setCustom({ ...custom, [m.id]: e.target.value })}
-                  />
-                </label>
-              ),
+                )}
+                <Choice
+                  name="rate"
+                  label="Market"
+                  checked={rateChoice === "market"}
+                  onChange={() => setChosenRate("market")}
+                />
+                <Choice
+                  name="rate"
+                  label="Card statement"
+                  checked={rateChoice === "statement"}
+                  onChange={() => setChosenRate("statement")}
+                />
+              </div>
+              {rateChoice === "statement" && (
+                <input
+                  aria-label={`Amount charged in ${home}`}
+                  placeholder={`Amount charged in ${home}`}
+                  inputMode="decimal"
+                  autoComplete="off"
+                  required
+                  value={statement}
+                  onChange={(e) => setStatement(e.target.value)}
+                />
+              )}
+              <p className="hint">{rateNote()}</p>
+            </fieldset>
+          )}
+
+          <fieldset>
+            <legend>Split between</legend>
+            <div className="choices">
+              <Choice
+                name="split"
+                label="Equally"
+                checked={splitType === "equal"}
+                onChange={() => setSplitType("equal")}
+              />
+              <Choice
+                name="split"
+                label="Custom amounts"
+                checked={splitType === "custom"}
+                onChange={() => setSplitType("custom")}
+              />
+            </div>
+            <div className="people">
+              {trip.members.map((m) =>
+                splitType === "equal" ? (
+                  <label key={m.id} className="person">
+                    <input
+                      type="checkbox"
+                      checked={included.has(m.id)}
+                      onChange={(e) => {
+                        const next = new Set(included);
+                        if (e.target.checked) next.add(m.id);
+                        else next.delete(m.id);
+                        setIncluded(next);
+                      }}
+                    />
+                    {m.name}
+                  </label>
+                ) : (
+                  <label key={m.id} className="person">
+                    <span>{m.name}</span>
+                    <input
+                      inputMode="decimal"
+                      autoComplete="off"
+                      placeholder="0"
+                      value={custom[m.id] ?? ""}
+                      onChange={(e) => setCustom({ ...custom, [m.id]: e.target.value })}
+                    />
+                  </label>
+                ),
+              )}
+            </div>
+            {splitType === "custom" && minor !== null && customLeft !== 0 && (
+              <p className="hint">
+                {customLeft > 0
+                  ? `${formatMoney(customLeft, currency)} still to assign`
+                  : `${formatMoney(-customLeft, currency)} too much assigned`}
+              </p>
             )}
-          </div>
-          {splitType === "custom" && minor !== null && customLeft !== 0 && (
-            <p className="hint">
-              {customLeft > 0
-                ? `${formatMoney(customLeft, currency)} still to assign`
-                : `${formatMoney(-customLeft, currency)} too much assigned`}
+          </fieldset>
+
+          {homeAmount !== null && (
+            <p className="summary" data-testid="preview">
+              <strong>{formatMoney(homeAmount, home)}</strong>
+              {splitType === "equal" && included.size > 1 && (
+                <> total, {formatMoney(Math.round(homeAmount / included.size), home)} each</>
+              )}
             </p>
           )}
-        </fieldset>
-
-        {homeAmount !== null && (
-          <p className="summary" data-testid="preview">
-            <strong>{formatMoney(homeAmount, home)}</strong>
-            {splitType === "equal" && included.size > 1 && (
-              <> total, {formatMoney(Math.round(homeAmount / included.size), home)} each</>
-            )}
-          </p>
-        )}
-        <ErrorText>{props.error}</ErrorText>
-        <button className="primary" disabled={pending}>
-          {pending ? "Saving…" : "Save expense"}
-        </button>
-        {expense && (
-          <button
-            type="button"
-            className="danger"
-            disabled={pending}
-            onClick={async () => {
-              if (await act(() => deleteExpense(context, expense.id))) onClose();
-            }}
-          >
-            Delete expense
+          <ErrorText>{props.error}</ErrorText>
+          <button className="primary" disabled={pending || offline}>
+            {pending ? "Saving…" : "Save expense"}
           </button>
-        )}
+          {expense && (
+            <button
+              type="button"
+              className="danger"
+              disabled={pending || offline}
+              onClick={async () => {
+                if (await act(() => deleteExpense(context, expense.id))) onClose();
+              }}
+            >
+              Delete expense
+            </button>
+          )}
+        </fieldset>
+        {offline && <p className="hint">You’re offline, so this can’t be changed right now.</p>}
       </form>
     </Dialog>
   );

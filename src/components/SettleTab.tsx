@@ -9,7 +9,7 @@ import type { TripProps } from "./TripApp";
 export function SettleTab(
   props: TripProps & { balance: Map<string, number>; error: string | null },
 ) {
-  const { trip, context, nameOf, act, pending, balance } = props;
+  const { trip, context, nameOf, act, pending, offline, balance } = props;
   const [paying, setPaying] = useState<Transfer | null>(null);
   const home = trip.homeCurrency;
   const isMe = (id: string) => id === context.actorId;
@@ -35,7 +35,9 @@ export function SettleTab(
                   </strong>
                   <small>{formatMoney(t.amount, home)}</small>
                 </span>
-                <button onClick={() => setPaying(t)}>Mark as paid</button>
+                <button disabled={offline} onClick={() => setPaying(t)}>
+                  Mark as paid
+                </button>
               </li>
             ))}
           </ul>
@@ -72,7 +74,7 @@ export function SettleTab(
                 </span>
                 <button
                   className="quiet"
-                  disabled={pending}
+                  disabled={pending || offline}
                   onClick={() => act(() => removeSettlement(context, s.id))}
                 >
                   Remove
@@ -90,7 +92,7 @@ export function SettleTab(
 function PaymentDialog(
   props: TripProps & { transfer: Transfer; error: string | null; onClose: () => void },
 ) {
-  const { trip, transfer, context, act, pending, onClose } = props;
+  const { trip, transfer, context, act, pending, offline, onClose } = props;
   const [id] = useState(() => crypto.randomUUID());
   const [from, setFrom] = useState(transfer.from);
   const [to, setTo] = useState(transfer.to);
@@ -128,7 +130,7 @@ function PaymentDialog(
           />
         </div>
         <ErrorText>{props.error}</ErrorText>
-        <button className="primary" disabled={pending}>
+        <button className="primary" disabled={pending || offline}>
           {pending ? "Saving…" : "Record payment"}
         </button>
       </form>
