@@ -1,57 +1,14 @@
-import { randomUUID } from "node:crypto";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db";
 import { marketRates } from "@/db/schema";
-import { expenseSchema, type ExpenseInput } from "@/lib/validation";
 import * as service from "@/server/trips";
+import { newTrip, rateServiceDown, rateServiceReturns, requireLocalDatabase } from "./helpers";
 
-/** Runs against a real, migrated Postgres. Refuses to touch anything but a local one. */
 beforeAll(async () => {
-  const host = new URL(process.env.DATABASE_URL ?? "postgres://unset").hostname;
-  if (!["localhost", "127.0.0.1"].includes(host)) {
-    throw new Error("Point DATABASE_URL at a local test database");
-  }
+  requireLocalDatabase();
   await getDb().delete(marketRates);
 });
 afterEach(() => vi.unstubAllGlobals());
-
-const rateServiceReturns = (rate: number) =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Response.json({ rates: { INR: rate } })),
-  );
-const rateServiceDown = () =>
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Promise.reject(new Error("offline"))),
-  );
-
-async function newTrip() {
-  const { token, creatorKey } = await service.createTrip({
-    name: "Thailand",
-    homeCurrency: "INR",
-    defaultCurrency: "THB",
-    members: ["Asha", "Ben", "Chen", "Dev"],
-  });
-  const trip = (await service.loadTrip(token))!;
-  const ids = trip.members.map((m) => m.id);
-  const save = async (changes: Partial<ExpenseInput>, id = randomUUID(), mode?: "update") => {
-    const input = expenseSchema.parse({
-      description: "Dinner",
-      amount: "3000",
-      currency: "THB",
-      paidBy: ids[1],
-      spentOn: "2026-01-10",
-      rate: { source: "market" },
-      split: { type: "equal", memberIds: ids },
-      ...changes,
-    });
-    await service.saveExpense(token, ids[0]!, id, input, mode ?? "create");
-    return id;
-  };
-  const load = async () => (await service.loadTrip(token))!;
-  return { token, creatorKey, ids, save, load };
-}
 
 describe("expenses", () => {
   it("keeps the locked rate when an expense is edited after the trip rate changes", async () => {
